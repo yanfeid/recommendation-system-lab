@@ -1,0 +1,103 @@
+# Capacity-planning profile. Do not run on a laptop without changing the execution engine.
+seed: 20260825
+output_dir: s3://replace-me/recsys-lab/raw
+scale:
+  users: 5_000_000
+  merchants: 250_000
+  items: 15_000_000
+  days: 90
+  impressions: 1_000_000_000
+  slate_size: 20
+data:
+  start_date: "2026-01-01"
+  currencies: [USD, EUR, GBP, CAD, AUD, JPY]
+  markets: [US, GB, DE, CA, AU, JP]
+  duplicate_rate: 0.003
+  late_event_rate: 0.025
+  missing_rate: 0.01
+  bot_rate: 0.005
+  refund_rate: 0.035
+  chargeback_rate: 0.006
+  cold_item_rate: 0.08
+training:
+  train_end: "2026-03-15"
+  validation_end: "2026-03-22"
+  label_maturity_days: 7
+  retrieval_top_k: 1000
+  final_top_k: 20
+  embedding_dim: 128
+  negative_samples: 100
+retrieval:
+  positive_column: was_clicked
+  epochs: 3
+  batch_size: 4096
+  learning_rate: 0.002
+  temperature: 0.05
+  logq_alpha: 0.75
+  use_logq: true
+  # 集群训练读取全部数据；需要通过分区 sampler 和 global in-batch negatives 放大负例池。
+  max_train_pairs: null
+  evaluation_ks: [100, 500, 1000]
+  artifact_dir: s3://replace-me/recsys-lab/artifacts/retrieval
+  hnsw:
+    enabled: true
+    # 这些只是压测起点，必须扫描 recall-latency-memory Pareto 后再定。
+    m: 32
+    ef_construction: 400
+    ef_search: 200
+    benchmark_k: 1000
+    benchmark_queries: 10_000
+incremental_retrieval:
+  cutoff: "2026-03-22"
+  validation_end: "2026-03-29"
+  replay_days: 14
+  epochs: 1
+  learning_rate: 0.0001
+  max_train_pairs: null
+  artifact_dir: s3://replace-me/recsys-lab/artifacts/retrieval_incremental
+streaming:
+  allowed_lateness_minutes: 120
+  state_ttl_hours: 24
+  max_events_per_user: 2_000
+  micro_batch_rows: 100_000
+  artifact_dir: s3://replace-me/recsys-lab/artifacts/streaming
+deep_ranking:
+  embedding_dim: 64
+  hidden_dim: 256
+  cross_layers: 3
+  shared_experts: 4
+  task_experts: 2
+  sim_top_k: 50
+  short_history_length: 50
+  long_history_length: 1000
+  dropout: 0.10
+  epochs: 3
+  batch_size: 4096
+  learning_rate: 0.0005
+  weight_decay: 0.00001
+  max_train_rows: null
+  max_validation_rows: null
+  calibration_min_group_size: 10_000
+  device: cuda
+  loss_weights:
+    ctr: 1.0
+    conversion: 2.0
+    margin: 0.3
+    risk: 0.5
+  artifact_dir: s3://replace-me/recsys-lab/artifacts/deep_ranking
+full_pipeline:
+  tower_candidates: 700
+  popular_candidates: 150
+  content_candidates: 150
+  artifact_dir: s3://replace-me/recsys-lab/artifacts/full
+ranking:
+  weights:
+    click: 0.10
+    conversion: 0.45
+    margin: 0.25
+    risk: -0.20
+  merchant_cap: 3
+  category_cap: 6
+  diversity_lambda: 0.2
+  exploration_slots: 1
+  max_risk: 0.35
