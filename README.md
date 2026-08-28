@@ -88,6 +88,26 @@ make streaming
 uv run uvicorn recsys_lab.serving.app:app --reload --port 8080
 ```
 
+### VS Code 解释器
+
+请直接用 VS Code 打开 `recommendation-system-lab` 目录。仓库内的 `.vscode/settings.json` 会把
+Python 解释器设为 `.venv/bin/python`，并启用 pytest。若状态栏仍显示系统 Python，运行
+`Python: Select Interpreter`，选择 `recommendation-system-lab/.venv/bin/python`。
+
+不要用 `/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_*.py`：它是没有项目依赖
+的系统 Python，而且测试文件应交给 pytest 收集。正确命令是：
+
+```bash
+cd recommendation-system-lab
+uv sync --extra all       # 首次安装或依赖变化后运行
+uv run pytest -q          # 全部测试
+uv run pytest -q tests/test_retrieval.py  # 单个测试文件
+```
+
+本项目使用标准 `pyproject.toml` 声明直接依赖、`uv.lock` 锁定完整传递依赖，不另外手写一份
+容易漂移的 `requirements.txt`。若某个部署平台强制要求 requirements 文件，应从 lock 导出，
+而不是人工维护第二份依赖清单。
+
 请求一个已知用户：
 
 ```bash
